@@ -1,0 +1,5 @@
+imageio-ffmpeg>=0.5
+mediapipe>=0.10.30
+numpy>=1.26
+opencv-contrib-python>=4.9
+pillow>=10.1
