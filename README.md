@@ -61,3 +61,7 @@ Since the video is made from the file itself, anything you change in the code al
 - laptop freezing or running out of memory: add `--workers 2`
 
 If you make something with it, tag me. I'd like to see it.
+
+## License
+
+MIT. Use it however you like, just keep the license file with it.
