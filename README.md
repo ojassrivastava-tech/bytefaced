@@ -2,7 +2,7 @@
 
 ![letters from the opening](docs/letters.png)
 
-This script redraws a video using the text of its own source code. If you pause and zoom in on the person, what you're reading is `code_video_max.py`.
+This script redraws a video using the text of its own source code. If you pause and zoom in on the person, what you're reading is `bytefaced.py`.
 
 It's the code behind my reel on [@ojasgotbugs](https://www.instagram.com/ojasgotbugs).
 
@@ -14,13 +14,13 @@ You need Python 3.10 or newer.
 git clone https://github.com/ojassrivastava-tech/bytefaced.git
 cd bytefaced
 pip install -r requirements.txt
-python code_video_max.py input.mp4 output.mp4
+python bytefaced.py input.mp4 output.mp4
 ```
 
 That gives you a 1920x1080 video. For a vertical one, add `--phone`:
 
 ```bash
-python code_video_max.py input.mp4 output.mp4 --phone
+python bytefaced.py input.mp4 output.mp4 --phone
 ```
 
 There's no sample video here, so bring your own. The first run downloads a small model that finds people in the frame. After that it works offline.

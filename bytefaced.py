@@ -1,7 +1,7 @@
 """Paints a video with the text of its own source code.
 
-python code_video_max.py input.mp4 output.mp4
-python code_video_max.py input.mp4 output.mp4 --phone
+python bytefaced.py input.mp4 output.mp4
+python bytefaced.py input.mp4 output.mp4 --phone
 """
 import argparse
 import os
