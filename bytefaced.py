@@ -215,45 +215,54 @@ def paint(frame, i, A, page):
     wide = cv2.resize(scene, (W // 4, H // 4), interpolation=cv2.INTER_AREA)
     im = np.clip(im + .55 * (im - cv2.resize(cv2.GaussianBlur(small, (0, 0), 4), (W, H))), 0, 1)
 
-    # Letters: full-detail light, richer colour, a kick on every bass hit.
-    top = im.max(2, keepdims=True)
-    grey = im.mean(2, keepdims=True)
-    hue = np.clip(grey + 1.3 * (im - grey), 0, 1) / np.maximum(top, .04)
+    # Every letter gets one colour and one brightness, and is either fully there or not at all.
+    glow = 1 + .22 * A["beat"][i]
     night = A["level"][i] < .6
-    light = (.24 if night else .12) + 1.2 * smooth(.02, .95, top) ** .85
-    glow = 1 + .28 * A["beat"][i]
-    rows = (np.arange(H) + int(i * SCROLL)) % len(page)
-    ink = page[rows][..., None]
-    who = who[..., None]
-    letters = np.clip(hue, 0, 1.1) * light * glow
-    # A cool rim light lifts the body off the background.
-    halo = cv2.resize(cv2.GaussianBlur(cv2.resize(who, (W // 4, H // 4), interpolation=cv2.INTER_AREA), (0, 0), 3.5), (W, H))[..., None]
-    rim = np.clip(who * (1 - halo) * 2, 0, 1) * (1.0 if night else .55)
-    letters = letters + ICE * rim * .75
+    off = int(i * SCROLL)
+    ink = page[(np.arange(H) + off) % len(page)][..., None]
+    halo = cv2.resize(cv2.GaussianBlur(cv2.resize(who, (W // 4, H // 4), interpolation=cv2.INTER_AREA), (0, 0), 3.5), (W, H))
+    rim = np.clip(who * (1 - halo) * 2, 0, 1) * (.9 if night else .45)
+    tone, cover, edge = per_letter(im, off), per_letter(who, off), per_letter(rim, off)
+    top = tone.max(2, keepdims=True)
+    grey = tone.mean(2, keepdims=True)
+    hue = np.clip(grey + 1.45 * (tone - grey), 0, 1) / np.maximum(top, .05)
+    light = .42 + .64 * smooth(.08, .78, top)
+    letters = np.clip(hue, 0, 1) * light * glow + ICE * edge * .35
+    shown = ink * smooth(.45, .7, cover)
+    who, rim = who[..., None], rim[..., None]
 
     # Background: soft, dark and cool, so only the person carries code.
     back = cv2.resize(cv2.GaussianBlur(wide, (0, 0), 2.2), (W, H))
     back = back / (1 + 1.5 * back) * np.float32((.66, .57, .50))
     yy, xx = np.ogrid[-1:1:H * 1j, -1:1:W * 1j]
     back = back * np.float32(1 - .55 * np.clip(xx ** 2 * .6 + yy ** 2 * .5, 0, 1))[..., None]
-    under = who * (im * .27 + ICE * rim * .10) * (1 - ink)
+    under = who * (im * .40 + ICE * rim * .10) * (1 - shown)
     if i < ASSEMBLE:
         ys, xs = np.nonzero(who[::8, ::8, 0] > .5)
         centre = np.float32((xs.mean() * 8, ys.mean() * 8)) if len(xs) else np.float32((W / 2, H / 2))
         set_in = float(smooth(.55, 1, i / ASSEMBLE))
-        out = back * (1 - who) * (.15 + .85 * set_in) + under * set_in + fly_in(letters * ink * who, ink * who, centre, i)
+        out = back * (1 - who) * (.15 + .85 * set_in) + under * set_in + fly_in(letters * shown, shown, centre, i)
     else:
-        out = back * (1 - who) + under + letters * ink * who
+        out = back * (1 - who) + under + letters * shown
         if i < ASSEMBLE + SHOCK:
             out = shockwave(out, np.float32((W / 2, H * .45)), (i - ASSEMBLE) / SHOCK)
     kick = .5 ** since if i >= ASSEMBLE else 0
     if kick > .1:
-        s = int(16 * kick)
+        s = int(9 * kick)
         out = np.dstack([np.roll(out[..., 0], -s, 1), out[..., 1], np.roll(out[..., 2], s, 1)]) * (1 + .3 * kick)
-    q = cv2.resize(np.maximum(out - .45, 0), (W // 4, H // 4), interpolation=cv2.INTER_AREA)
-    out = out + cv2.resize(cv2.GaussianBlur(q, (0, 0), 5), (W, H)) * .75 * glow
+    q = cv2.resize(np.maximum(out - .6, 0), (W // 4, H // 4), interpolation=cv2.INTER_AREA)
+    out = out + cv2.resize(cv2.GaussianBlur(q, (0, 0), 5), (W, H)) * .4 * glow
     out = out * float(np.clip((n - 1 - i) / OUTRO, 0, 1))
     return np.uint8(np.clip(out + .012, 0, 1) * 255)
+
+
+def per_letter(img, off):
+    """Average the picture over each letter cell, following the scroll, and spread it back out."""
+    off %= CH
+    grid = cv2.copyMakeBorder(img, off, (ROWS + 1) * CH - H - off, 0, COLS * CW - W, cv2.BORDER_REPLICATE)
+    cells = cv2.resize(grid, (COLS, ROWS + 1), interpolation=cv2.INTER_AREA)
+    flat = cv2.resize(cells, grid.shape[1::-1], interpolation=cv2.INTER_NEAREST)[off:off + H, :W]
+    return flat if flat.ndim == 3 else flat[..., None]
 
 
 def setup(src, folder, size):
