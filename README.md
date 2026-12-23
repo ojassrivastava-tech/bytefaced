@@ -1,4 +1,4 @@
-# code-video
+# bytefaced
 
 ![letters from the opening](docs/letters.png)
 
@@ -11,8 +11,8 @@ It's the code behind my reel on [@ojasgotbugs](https://www.instagram.com/ojasgot
 You need Python 3.10 or newer.
 
 ```bash
-git clone https://github.com/ojassrivastava-tech/code-video.git
-cd code-video
+git clone https://github.com/ojassrivastava-tech/bytefaced.git
+cd bytefaced
 pip install -r requirements.txt
 python code_video_max.py input.mp4 output.mp4
 ```
